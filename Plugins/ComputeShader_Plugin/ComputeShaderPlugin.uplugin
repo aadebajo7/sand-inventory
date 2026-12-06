@@ -16,6 +16,11 @@
 	"Installed": false,
 	"Modules": [
 		{
+			"Name": "ShadeupExamplePlugin",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "ComputeShader",
 			"Type": "Runtime",
 			"LoadingPhase": "PostConfigInit"

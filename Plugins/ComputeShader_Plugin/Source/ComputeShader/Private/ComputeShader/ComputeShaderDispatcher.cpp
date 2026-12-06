@@ -17,8 +17,8 @@
 
 #include "ShaderPasses/ColourPlacePass.h"
 
-DECLARE_STATS_GROUP(TEXT("SComputeShader"), STATGROUP_SComputeShader, STATCAT_Advanced);
-DECLARE_CYCLE_STAT(TEXT("SComputeShader Execute"), STAT_SComputeShader_Execute, STATGROUP_SComputeShader);
+DECLARE_STATS_GROUP(TEXT("SandSim"), STATGROUP_SandSim, STATCAT_Advanced);
+DECLARE_CYCLE_STAT(TEXT("SandSim Execute"), STAT_SandSim_Execute, STATGROUP_SandSim);
 
 	
 void USComputeShaderLibrary::SetPixel(UTextureRenderTarget2D* RT, FIntPoint PxCoord, FVector PxColour)
@@ -43,75 +43,63 @@ void FSComputeShaderInterface::DispatchRenderThread(FRHICommandListImmediate& RH
 	FRDGBuilder GraphBuilder(RHICmdList);
 UE_LOG(LogTemp, Warning, TEXT("[Dispatch thread] : running the compute shader!"));
 	{
-		SCOPE_CYCLE_COUNTER(STAT_SComputeShader_Execute);
+		SCOPE_CYCLE_COUNTER(STAT_SandSim_Execute);
 		DECLARE_GPU_STAT(SComputeShader);
 		RDG_EVENT_SCOPE(GraphBuilder, "SComputeShader");
 		RDG_GPU_STAT_SCOPE(GraphBuilder, SComputeShader);
 		// unreal profiling metrics
 		
-		typename FSComputeShader::FPermutationDomain PermutationVector;
+		typename FKClear::FPermutationDomain PermutationVector;
 		
 		// Add any static permutation options here
 		// PermutationVector.Set<FExampleComputeShader::FMyPermutationName>(12345);
 
-		TShaderMapRef<FSComputeShader> ComputeShader(GetGlobalShaderMap(GMaxRHIFeatureLevel), PermutationVector);
+		TShaderMapRef<FKClear> ComputeShader(GetGlobalShaderMap(GMaxRHIFeatureLevel), PermutationVector);
 		
 
 		bool bIsShaderValid = ComputeShader.IsValid();
 
 		if (bIsShaderValid) {
-			FSComputeShader::FParameters* PassParameters = GraphBuilder.AllocParameters<FSComputeShader::FParameters>();
+			FKClear::FParameters* PassParameters = GraphBuilder.AllocParameters<FKClear::FParameters>();
 			
 			FRDGTextureDesc Desc(FRDGTextureDesc::Create2D(Params.RenderTarget->GetSizeXY(), PF_B8G8R8A8, FClearValueBinding::White, TexCreate_RenderTargetable | TexCreate_ShaderResource | TexCreate_UAV));
 			FRDGTextureRef TmpTexture = GraphBuilder.CreateTexture(Desc, TEXT("ComputeShader_TempTexture"));
 			FRDGTextureRef TargetTexture = RegisterExternalTexture(GraphBuilder, Params.RenderTarget->GetRenderTargetTexture(), TEXT("ComputeShader_RT"));
 			PassParameters->RenderTarget = GraphBuilder.CreateUAV(TmpTexture);
 			
-			/*
-			if (Params.RenderTarget)
-			{
-				FIntPoint RTSize = Params.RenderTarget->GetSizeXY();
-				PassParameters->RTwidth = RTSize.X;
-				PassParameters->RTheight = RTSize.Y;
-			}*/
-			
-			//PassParameters->Pxpalette = PowderMaterial newMat;
-			//PassParameters->selectedMaterial = 0;
-			//PassParameters->Data1 = ;
-			//PassParameters->Data2 = ;
-			
-			
-			// RGB Channels 
-			//FRDGTextureRef RedTex = GraphBuilder.CreateTexture(Desc, TEXT("Grid.R"));
-			//FRDGTextureRef RGBTex = GraphBuilder.CreateTexture(Desc, TEXT("Px.Colour"));
-
-			
-			
-			// Red
-			/*{
-				FCRed::FParameters* P = GraphBuilder.AllocParameters<FCRed::FParameters>();
-				P->CellSize = 16;
-				P->Channel = GraphBuilder.CreateUAV(RedTex);
-				P->PixelCoord = Params.PixelCoord;
-				P->PixelColour = Params.PixelColour;
-				TShaderMapRef<FCRed> CS(GetGlobalShaderMap(GMaxRHIFeatureLevel), FCRed::FPermutationDomain());
-				FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("RedCS"), CS, P, GroupCount);
-				PassParameters->RedTex = RedTex;
-			}*/
+			//PassParameters->Data1 = {0};
+			//PassParameters->Data2 = {0};
+			PassParameters->RenderSize = FUintVector2(256, 256);
+			PassParameters->selectedMaterial = 1;
 			
 			//Ideal rotation: KClear -> KFalling -> KDiagonal -> KSwap -> KColour / to rendertarget
-			
-			
 			auto GroupCount = FComputeShaderUtils::GetGroupCount(FIntVector(Params.X, Params.Y, Params.Z), FComputeShaderUtils::kGolden2DGroupSize);
-			GraphBuilder.AddPass(
-				RDG_EVENT_NAME("ExecuteComputeShader"),
+			
+			// Second kernel
+			{
+				FKSwap::FParameters* SwapParams = GraphBuilder.AllocParameters<FKSwap::FParameters>();
+				FKSwap::FPermutationDomain SwapPermutationVector;
+				TShaderMapRef<FKSwap> SwapCS(GetGlobalShaderMap(GMaxRHIFeatureLevel), SwapPermutationVector);
+				SwapParams->RenderTarget = PassParameters->RenderTarget;
+				SwapParams->selectedMaterial = PassParameters->selectedMaterial;
+				SwapParams->RenderSize = PassParameters->RenderSize;
+				FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("SwapCS"), SwapCS, SwapParams, GroupCount);
+				//FComputeShaderUtils::Dispatch(RHICmdList, SwapCS, *SwapParams, GroupCount);
+			}
+			
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("ClearCS"), ComputeShader, PassParameters, GroupCount);
+			//FComputeShaderUtils::Dispatch(RHICmdList, ComputeShader, *PassParameters, GroupCount);
+			
+			// happens every frame
+			/*GraphBuilder.AddPass(
+				RDG_EVENT_NAME("ExecuteClearShader"),
 				PassParameters,
 				ERDGPassFlags::AsyncCompute,
 				[&PassParameters, ComputeShader, GroupCount](FRHIComputeCommandList& RHICmdList)
 			{
-				FComputeShaderUtils::Dispatch(RHICmdList, ComputeShader, *PassParameters, GroupCount);
+				FComputeShaderUtils::Dispatch(RHICmdList, ComputeShader, *PassParameters, GroupCount); // to be sequenced
 			});
-			
+			*/
 			
 			// The copy will fail if we don't have matching formats, let's check and make sure we do.
 			if (TargetTexture->Desc.Format == PF_B8G8R8A8) {

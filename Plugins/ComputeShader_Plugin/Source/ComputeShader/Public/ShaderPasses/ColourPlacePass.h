@@ -3,115 +3,83 @@
 #include "CoreMinimal.h"
 #include "ShaderParameterStruct.h"
 
-#define NUM_THREADS_ExampleComputeShader_X 8 // note: lookup defs and check whether this amount is necessary: check texture size / graphics unit
-#define NUM_THREADS_ExampleComputeShader_Y 8
-#define NUM_THREADS_ExampleComputeShader_Z 1
+#define NUM_THREADS_ComputeShader_X 8 // note: lookup defs and check whether this amount is necessary: check texture size / graphics unit
+#define NUM_THREADS_ComputeShader_Y 8  // todo: remove
+#define NUM_THREADS_ComputeShader_Z 1
 
 BEGIN_SHADER_PARAMETER_STRUCT(FMainParameters, )
 
-	//SHADER_PARAMETER(uint32, RTwidth)
-	//SHADER_PARAMETER(uint32, RTheight)
-	//SHADER_PARAMETER(uint32, selectedMaterial)
-	//SHADER_PARAMETER_RDG_TEXTURE(Texture2D<float>, RedTex)
-	//SHADER_PARAMETER_RDG_TEXTURE(RWTexture2D, ColourTex) 
-
-	//SHADER_PARAMETER_SRV(PowderMaterial, Pxpalette)
-	//SHADER_PARAMETER_UAV(RWStructuredBuffer<int>, Data1)
-	//SHADER_PARAMETER_UAV(RWStructuredBuffer<int>, Data2)
+	SHADER_PARAMETER(FUintVector2, RenderSize)
+	SHADER_PARAMETER(uint32, selectedMaterial)
 
 	SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D, RenderTarget)
+
+//SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<PowderMaterial>, Pxpalette)
+//SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data1)
+//SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data2)
 	
 END_SHADER_PARAMETER_STRUCT()
 
-/*namespace ComputeShaderSpace
-{
-	//
-}*/
 
-// This class carries our parameter declarations and acts as the bridge between cpp and HLSL.
-class COMPUTESHADER_API FSComputeShader: public FGlobalShader
+class COMPUTESHADER_API FKClear: public FGlobalShader
 {
 public:
-	
-	DECLARE_GLOBAL_SHADER(FSComputeShader);
+	// 
+	DECLARE_GLOBAL_SHADER(FKClear);
 	using FParameters = FMainParameters;
-	SHADER_USE_PARAMETER_STRUCT(FSComputeShader, FGlobalShader);
+	SHADER_USE_PARAMETER_STRUCT(FKClear, FGlobalShader);
 	
-	class FSComputeShader_Perm_TEST : SHADER_PERMUTATION_INT("TEST", 1); //
+	class FKClear_Perm_TEST : SHADER_PERMUTATION_INT("TEST", 1);
 	using FPermutationDomain = TShaderPermutationDomain<
-		FSComputeShader_Perm_TEST
+		FKClear_Perm_TEST
 	>;
-
+	
 public:
 	static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& Parameters)
 	{
 		const FPermutationDomain PermutationVector(Parameters.PermutationId);
-		
 		return true;
+		//return IsFeatureLevelSupported(Parameters.Platform, ERHIFeatureLevel::SM5);
 	}
 
 	static void ModifyCompilationEnvironment(const FGlobalShaderPermutationParameters& Parameters, FShaderCompilerEnvironment& OutEnvironment)
 	{
 		FGlobalShader::ModifyCompilationEnvironment(Parameters, OutEnvironment);
-
+		
 		const FPermutationDomain PermutationVector(Parameters.PermutationId);
-
-		// When changing these, you may need to change something in the shader for it to take effect
-		// A simple comment with a bit of gibberish seems to be enough
-		OutEnvironment.SetDefine(TEXT("THREADS_X"), NUM_THREADS_ExampleComputeShader_X);
-		OutEnvironment.SetDefine(TEXT("THREADS_Y"), NUM_THREADS_ExampleComputeShader_Y);
-		OutEnvironment.SetDefine(TEXT("THREADS_Z"), NUM_THREADS_ExampleComputeShader_Z);
+		OutEnvironment.SetDefine(TEXT("THREADS_X"), NUM_THREADS_ComputeShader_X);
+		OutEnvironment.SetDefine(TEXT("THREADS_Y"), NUM_THREADS_ComputeShader_Y);
+		OutEnvironment.SetDefine(TEXT("THREADS_Z"), NUM_THREADS_ComputeShader_Z);
 	}
 private:
 };
 
-/*
-class COMPUTESHADER_API FKClear: public FGlobalShader
+class COMPUTESHADER_API FKSwap: public FGlobalShader
 {
 public:
-	
-	DECLARE_GLOBAL_SHADER(FKClear);
+	// 
+	DECLARE_GLOBAL_SHADER(FKSwap);
 	using FParameters = FMainParameters;
-	SHADER_USE_PARAMETER_STRUCT(FKClear, FGlobalShader);
+	SHADER_USE_PARAMETER_STRUCT(FKSwap, FGlobalShader);
 	
-};
+	class FKSwap_Perm_TEST : SHADER_PERMUTATION_INT("TEST", 1);
+	using FPermutationDomain = TShaderPermutationDomain<
+		FKSwap_Perm_TEST
+	>;
+	
+public:
+	static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& Parameters)
+	{
+		return IsFeatureLevelSupported(Parameters.Platform, ERHIFeatureLevel::SM5);
+	}
 
-class COMPUTESHADER_API FKSpawn: public FGlobalShader
-{
-public:
-	
-	DECLARE_GLOBAL_SHADER(FKSpawn);
-	using FParameters = FMainParameters;
-	SHADER_USE_PARAMETER_STRUCT(FKSpawn, FGlobalShader);
-	
+	static void ModifyCompilationEnvironment(const FGlobalShaderPermutationParameters& Parameters, FShaderCompilerEnvironment& OutEnvironment)
+	{
+		FGlobalShader::ModifyCompilationEnvironment(Parameters, OutEnvironment);
+		
+		const FPermutationDomain PermutationVector(Parameters.PermutationId);
+		OutEnvironment.SetDefine(TEXT("THREADS_X"), NUM_THREADS_ComputeShader_X);
+		OutEnvironment.SetDefine(TEXT("THREADS_Y"), NUM_THREADS_ComputeShader_Y);
+		OutEnvironment.SetDefine(TEXT("THREADS_Z"), NUM_THREADS_ComputeShader_Z);
+	}
 };
-
-class COMPUTESHADER_API FKFalling: public FGlobalShader
-{
-public:
-	
-	DECLARE_GLOBAL_SHADER(FKFalling);
-	using FParameters = FMainParameters;
-	SHADER_USE_PARAMETER_STRUCT(FKFalling, FGlobalShader);
-	
-};
-
-class COMPUTESHADER_API FKDiagonal: public FGlobalShader
-{
-public:
-	
-	DECLARE_GLOBAL_SHADER(FKDiagonal);
-	using FParameters = FMainParameters;
-	SHADER_USE_PARAMETER_STRUCT(FKDiagonal, FGlobalShader);
-	
-};
-
-class COMPUTESHADER_API FKSwapBuffers: public FGlobalShader
-{
-public:
-	
-	DECLARE_GLOBAL_SHADER(FKSwapBuffers);
-	using FParameters = FMainParameters;
-	SHADER_USE_PARAMETER_STRUCT(FKSwapBuffers, FGlobalShader);
-	
-};*/
