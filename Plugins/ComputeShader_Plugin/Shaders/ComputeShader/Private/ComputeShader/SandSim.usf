@@ -11,12 +11,11 @@ struct PowderMaterial
 
 // Read / Write texture
 RWTexture2D<float3> RenderTarget;
-
-//RWStructuredBuffer<PowderMaterial> Pxpalette;   // shared across all threads
+RWStructuredBuffer<PowderMaterial> Pxpalette;   // shared across all threads
 
 // represents a 2D array the same size as the render target 
-//RWStructuredBuffer<int> Data1; 
-//RWStructuredBuffer<int> Data2;
+RWStructuredBuffer<int> Data1; 
+RWStructuredBuffer<int> Data2;
 uint2 RenderSize;
 uint selectedMaterial; // 0: sand, 1: metal
 
@@ -28,20 +27,21 @@ void K_Clear(
 	uint GroupIndex : SV_GroupIndex)
 {
 	// prevents idle threads by terminating those outside the render target's bounds (e.g. if RT bounds % threadgroup != 0)
-	/*if (threadID.x >= RenderSize.x || threadID.y >= RenderSize.y)
+	if (threadID.x >= RenderSize.x || threadID.y >= RenderSize.y)
 	{
 		return;
-	}*/
+	}
 	
 	// converts 2D to 1D                // distance through the row / col to capture the array's edges     // sets to 1 or 0
-	//Data2[threadID.y * RenderSize.x + threadID.x] = (threadID.x % (RenderSize.x - 1) == 0 || threadID.y % (RenderSize.y - 1) == 0) ? 1 : 0;
+	Data2[threadID.y * RenderSize.x + threadID.x] = (threadID.x % (RenderSize.x - 1) == 0 || threadID.y % (RenderSize.y - 1) == 0) ? 1 : 0;
+	RenderTarget[threadID.xy] = float3(Data2[threadID.y * RenderSize.x + threadID.x], Data2[threadID.y * RenderSize.x + threadID.x], Data2[threadID.y * RenderSize.x + threadID.x]);
 	
-	//RenderTarget[threadID.y + threadID.x] = float3((threadID.x % 3) / 2, 0, (threadID.y % 5) / 4);
 	
-	if (threadID.x % 16 != 0)
+	/*if (threadID.x % 16 != 0)
 	{
+	//RenderTarget[threadID.y + threadID.x] = float3((threadID.x % 3) / 2, 0, (threadID.y % 5) / 4);
 		RenderTarget[threadID.xy] = float3((threadID.x % 3) / 2, 0, (threadID.y % 5) / 4);
-	} 
+	} */
 	
 }
 
@@ -50,23 +50,20 @@ void K_Swap(
 	uint3 threadID : SV_DispatchThreadID,
 	uint GroupIndex : SV_GroupIndex)
 {
-	// Simple checkerboard
-	int x = floor(threadID.x / 16.f);
-	int y = floor(threadID.y / 16.f);
-	int c = (x + y % 2) % 2;
 	
-	if (threadID.x % 16 == 0)
-	{
-		RenderTarget[threadID.xy] = float3(c, c, c);
-	}
+	if (threadID.x >= RenderSize.x || threadID.y >= RenderSize.y) { return; }
+
+	RenderTarget[threadID.xy] = Pxpalette[Data2[threadID.y * RenderSize.x + threadID.x]].colour;
+
+	Data1[threadID.y * RenderSize.x + threadID.x] = Data2[threadID.y * RenderSize.x + threadID.x];
 	
 }
 
 
 
-/*
+
 // kernel to 'spawn' particles on event (dispatch in cpp)
-[numthreads(8,8,1)]
+[numthreads(THREADS_X,THREADS_Y,THREADS_Z)]
 void K_Spawn(
 	uint3 threadID : SV_DispatchThreadID,
 	uint GroupIndex : SV_GroupIndex)
@@ -77,7 +74,7 @@ void K_Spawn(
 }
 
 // calculates vertical movement of a pixel
-[numthreads(8,8,1)]
+[numthreads(THREADS_X,THREADS_Y,THREADS_Z)]
 void K_Falling(
 	uint3 threadID : SV_DispatchThreadID,
 	uint GroupIndex : SV_GroupIndex)
@@ -113,10 +110,11 @@ void K_Falling(
 	Data2[index] = Data1[index];
 }
 
+/*
 float rand; 
 
 // calculates diagonal movement of a pixel
-[numthreads(8,8,1)]
+[numthreads(THREADS_X,THREADS_Y,THREADS_Z)]
 void K_Diagonal(
 	uint3 threadID : SV_DispatchThreadID,
 	uint GroupIndex : SV_GroupIndex)

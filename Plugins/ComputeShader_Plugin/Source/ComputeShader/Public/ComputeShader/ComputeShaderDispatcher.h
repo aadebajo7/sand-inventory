@@ -42,7 +42,12 @@ struct COMPUTESHADER_API FComputeShaderDispatchParams
 
 	
 	FRenderTarget* RenderTarget;
-	
+	struct FPowderMaterial
+	{
+		FVector3f Colour;
+		int Density;
+		int GravityType; 
+	} TempPalette;
 	
 
 	FComputeShaderDispatchParams(int x, int y, int z)

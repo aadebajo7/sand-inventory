@@ -14,7 +14,6 @@
 #include "MeshPassUtils.h"
 #include "MaterialShader.h"
 
-
 #include "ShaderPasses/ColourPlacePass.h"
 
 DECLARE_STATS_GROUP(TEXT("SandSim"), STATGROUP_SandSim, STATCAT_Advanced);
@@ -65,29 +64,104 @@ UE_LOG(LogTemp, Warning, TEXT("[Dispatch thread] : running the compute shader!")
 			FRDGTextureDesc Desc(FRDGTextureDesc::Create2D(Params.RenderTarget->GetSizeXY(), PF_B8G8R8A8, FClearValueBinding::White, TexCreate_RenderTargetable | TexCreate_ShaderResource | TexCreate_UAV));
 			FRDGTextureRef TmpTexture = GraphBuilder.CreateTexture(Desc, TEXT("ComputeShader_TempTexture"));
 			FRDGTextureRef TargetTexture = RegisterExternalTexture(GraphBuilder, Params.RenderTarget->GetRenderTargetTexture(), TEXT("ComputeShader_RT"));
-			PassParameters->RenderTarget = GraphBuilder.CreateUAV(TmpTexture);
 			
-			//PassParameters->Data1 = {0};
-			//PassParameters->Data2 = {0};
+			PassParameters->RenderTarget = GraphBuilder.CreateUAV(TmpTexture);
 			PassParameters->RenderSize = FUintVector2(256, 256);
+			
+			TArray<FComputeShaderDispatchParams::FPowderMaterial> PaletteData;
+			FComputeShaderDispatchParams::FPowderMaterial Sand;
+			Sand.Colour = FVector3f(0.9f, 0.8f, 0.4f);
+			Sand.Density = 3;
+			Sand.GravityType = 1;
+			PaletteData.Add(Sand);
+
+			FComputeShaderDispatchParams::FPowderMaterial Water;
+			Water.Colour = FVector3f(0.1f, 0.3f, 0.9f);
+			Water.Density = 2;
+			Water.GravityType = 2;
+			PaletteData.Add(Water);
+			
+			int numElements = PaletteData.Num(); 
+			FRDGBufferRef PaletteBuffer = CreateStructuredBuffer(
+				GraphBuilder, 
+				TEXT("PxPalette"), 
+				sizeof(FComputeShaderDispatchParams::FPowderMaterial), 
+				numElements, 
+				PaletteData.GetData(), 
+				sizeof(FComputeShaderDispatchParams::FPowderMaterial) * numElements);
+			PassParameters->Pxpalette = GraphBuilder.CreateUAV(PaletteBuffer);
+			
+			int NumElements = PassParameters->RenderSize.X * PassParameters->RenderSize.Y;
+			FRDGBufferRef Data1Buffer = GraphBuilder.CreateBuffer(
+				FRDGBufferDesc::CreateStructuredDesc(sizeof(int32), NumElements),
+	TEXT("Data1Buffer"));
+			FRDGBufferRef Data2Buffer = GraphBuilder.CreateBuffer(
+				FRDGBufferDesc::CreateStructuredDesc(sizeof(int32), NumElements),
+	TEXT("Data2Buffer"));
+			
+			PassParameters->Data1 = GraphBuilder.CreateUAV(Data1Buffer);
+			PassParameters->Data2 = GraphBuilder.CreateUAV(Data2Buffer);
 			PassParameters->selectedMaterial = 1;
 			
 			//Ideal rotation: KClear -> KFalling -> KDiagonal -> KSwap -> KColour / to rendertarget
 			auto GroupCount = FComputeShaderUtils::GetGroupCount(FIntVector(Params.X, Params.Y, Params.Z), FComputeShaderUtils::kGolden2DGroupSize);
 			
-			// Second kernel
+			// Clear kernel
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("ClearCS"), ComputeShader, PassParameters, GroupCount);
+			
+			// Spawn kernel
+			{
+				FKSpawn::FParameters* SpawnParams = GraphBuilder.AllocParameters<FKSpawn::FParameters>();
+				FKSpawn::FPermutationDomain SpawnPermutationVector;
+				TShaderMapRef<FKSpawn> SpawnCS(GetGlobalShaderMap(GMaxRHIFeatureLevel), SpawnPermutationVector);
+				
+				SpawnParams->RenderTarget = PassParameters->RenderTarget;
+				SpawnParams->RenderSize = PassParameters->RenderSize;
+				SpawnParams->selectedMaterial = PassParameters->selectedMaterial;
+				SpawnParams->Data1 = PassParameters->Data1;
+				SpawnParams->Data2 = PassParameters->Data2;
+				
+				SpawnParams->Pxpalette;
+				
+				//FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("SpawnCS"), SpawnCS, SpawnParams, GroupCount);
+			}
+			
+			// Falling kernel
+			{
+				FKFalling::FParameters* FallingParams = GraphBuilder.AllocParameters<FKFalling::FParameters>();
+				FKFalling::FPermutationDomain FallingPermutationVector;
+				TShaderMapRef<FKFalling> FallingCS(GetGlobalShaderMap(GMaxRHIFeatureLevel), FallingPermutationVector);
+				
+				FallingParams->RenderTarget = PassParameters->RenderTarget;
+				FallingParams->RenderSize = PassParameters->RenderSize;
+				FallingParams->selectedMaterial = PassParameters->selectedMaterial;
+				FallingParams->Data1 = PassParameters->Data1;
+				FallingParams->Data2 = PassParameters->Data2;
+				
+				FallingParams->Pxpalette;
+				
+				//FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("FallingCS"), FallingCS, FallingParams, GroupCount);
+			}
+			
+			// Swap kernel
 			{
 				FKSwap::FParameters* SwapParams = GraphBuilder.AllocParameters<FKSwap::FParameters>();
 				FKSwap::FPermutationDomain SwapPermutationVector;
 				TShaderMapRef<FKSwap> SwapCS(GetGlobalShaderMap(GMaxRHIFeatureLevel), SwapPermutationVector);
+				
 				SwapParams->RenderTarget = PassParameters->RenderTarget;
-				SwapParams->selectedMaterial = PassParameters->selectedMaterial;
 				SwapParams->RenderSize = PassParameters->RenderSize;
-				FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("SwapCS"), SwapCS, SwapParams, GroupCount);
-				//FComputeShaderUtils::Dispatch(RHICmdList, SwapCS, *SwapParams, GroupCount);
+				SwapParams->selectedMaterial = PassParameters->selectedMaterial;
+				SwapParams->Data1 = PassParameters->Data1;
+				SwapParams->Data2 = PassParameters->Data2;
+				
+				SwapParams->Pxpalette;
+				
+				//FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("SwapCS"), SwapCS, SwapParams, GroupCount);
 			}
 			
-			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("ClearCS"), ComputeShader, PassParameters, GroupCount);
+			
+			// incompatible with AddPass (within this func), but replaces below pass
 			//FComputeShaderUtils::Dispatch(RHICmdList, ComputeShader, *PassParameters, GroupCount);
 			
 			// happens every frame

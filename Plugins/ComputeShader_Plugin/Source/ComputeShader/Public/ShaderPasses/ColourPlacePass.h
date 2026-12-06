@@ -12,11 +12,11 @@ BEGIN_SHADER_PARAMETER_STRUCT(FMainParameters, )
 	SHADER_PARAMETER(FUintVector2, RenderSize)
 	SHADER_PARAMETER(uint32, selectedMaterial)
 
-	SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D, RenderTarget)
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data1)
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data2)
 
-//SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<PowderMaterial>, Pxpalette)
-//SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data1)
-//SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data2)
+	SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D, RenderTarget)
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<PowderMaterial>, Pxpalette)
 	
 END_SHADER_PARAMETER_STRUCT()
 
@@ -29,7 +29,7 @@ public:
 	using FParameters = FMainParameters;
 	SHADER_USE_PARAMETER_STRUCT(FKClear, FGlobalShader);
 	
-	class FKClear_Perm_TEST : SHADER_PERMUTATION_INT("TEST", 1);
+	class FKClear_Perm_TEST : SHADER_PERMUTATION_INT("TEST_Clear", 1);
 	using FPermutationDomain = TShaderPermutationDomain<
 		FKClear_Perm_TEST
 	>;
@@ -62,9 +62,69 @@ public:
 	using FParameters = FMainParameters;
 	SHADER_USE_PARAMETER_STRUCT(FKSwap, FGlobalShader);
 	
-	class FKSwap_Perm_TEST : SHADER_PERMUTATION_INT("TEST", 1);
+	class FKSwap_Perm_TEST : SHADER_PERMUTATION_INT("TEST_Swap", 1);
 	using FPermutationDomain = TShaderPermutationDomain<
 		FKSwap_Perm_TEST
+	>;
+	
+public:
+	static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& Parameters)
+	{
+		return IsFeatureLevelSupported(Parameters.Platform, ERHIFeatureLevel::SM5);
+	}
+
+	static void ModifyCompilationEnvironment(const FGlobalShaderPermutationParameters& Parameters, FShaderCompilerEnvironment& OutEnvironment)
+	{
+		FGlobalShader::ModifyCompilationEnvironment(Parameters, OutEnvironment);
+		
+		const FPermutationDomain PermutationVector(Parameters.PermutationId);
+		OutEnvironment.SetDefine(TEXT("THREADS_X"), NUM_THREADS_ComputeShader_X);
+		OutEnvironment.SetDefine(TEXT("THREADS_Y"), NUM_THREADS_ComputeShader_Y);
+		OutEnvironment.SetDefine(TEXT("THREADS_Z"), NUM_THREADS_ComputeShader_Z);
+	}
+};
+
+class COMPUTESHADER_API FKSpawn: public FGlobalShader
+{
+public:
+	// 
+	DECLARE_GLOBAL_SHADER(FKSpawn);
+	using FParameters = FMainParameters;
+	SHADER_USE_PARAMETER_STRUCT(FKSpawn, FGlobalShader);
+	
+	class FKSpawn_Perm_TEST : SHADER_PERMUTATION_INT("TEST_Spawn", 1);
+	using FPermutationDomain = TShaderPermutationDomain<
+		FKSpawn_Perm_TEST
+	>;
+	
+public:
+	static bool ShouldCompilePermutation(const FGlobalShaderPermutationParameters& Parameters)
+	{
+		return IsFeatureLevelSupported(Parameters.Platform, ERHIFeatureLevel::SM5);
+	}
+
+	static void ModifyCompilationEnvironment(const FGlobalShaderPermutationParameters& Parameters, FShaderCompilerEnvironment& OutEnvironment)
+	{
+		FGlobalShader::ModifyCompilationEnvironment(Parameters, OutEnvironment);
+		
+		const FPermutationDomain PermutationVector(Parameters.PermutationId);
+		OutEnvironment.SetDefine(TEXT("THREADS_X"), NUM_THREADS_ComputeShader_X);
+		OutEnvironment.SetDefine(TEXT("THREADS_Y"), NUM_THREADS_ComputeShader_Y);
+		OutEnvironment.SetDefine(TEXT("THREADS_Z"), NUM_THREADS_ComputeShader_Z);
+	}
+};
+
+class COMPUTESHADER_API FKFalling: public FGlobalShader
+{
+public:
+	// 
+	DECLARE_GLOBAL_SHADER(FKFalling);
+	using FParameters = FMainParameters;
+	SHADER_USE_PARAMETER_STRUCT(FKFalling, FGlobalShader);
+	
+	class FKFalling_Perm_TEST : SHADER_PERMUTATION_INT("TEST_Falling", 1);
+	using FPermutationDomain = TShaderPermutationDomain<
+		FKFalling_Perm_TEST
 	>;
 	
 public:
