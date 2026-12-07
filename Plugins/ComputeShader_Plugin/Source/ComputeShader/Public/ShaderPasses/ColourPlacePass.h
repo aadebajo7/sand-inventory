@@ -7,26 +7,18 @@
 #define NUM_THREADS_ComputeShader_Y 8  // todo: remove
 #define NUM_THREADS_ComputeShader_Z 1
 
-BEGIN_SHADER_PARAMETER_STRUCT(FMainParameters, )
-
-	SHADER_PARAMETER(FUintVector2, RenderSize)
-	SHADER_PARAMETER(uint32, selectedMaterial)
-
-	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data1)
-	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data2)
-
-	SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D, RenderTarget)
-	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<PowderMaterial>, Pxpalette)
-	
-END_SHADER_PARAMETER_STRUCT()
-
 
 class COMPUTESHADER_API FKClear: public FGlobalShader
 {
 public:
 	// 
 	DECLARE_GLOBAL_SHADER(FKClear);
-	using FParameters = FMainParameters;
+	BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+
+	SHADER_PARAMETER(FUintVector2, RenderSize)
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data2)
+	
+	END_SHADER_PARAMETER_STRUCT()
 	SHADER_USE_PARAMETER_STRUCT(FKClear, FGlobalShader);
 	
 	class FKClear_Perm_TEST : SHADER_PERMUTATION_INT("TEST_Clear", 1);
@@ -59,7 +51,16 @@ class COMPUTESHADER_API FKSwap: public FGlobalShader
 public:
 	// 
 	DECLARE_GLOBAL_SHADER(FKSwap);
-	using FParameters = FMainParameters;
+	BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+
+	SHADER_PARAMETER(FUintVector2, RenderSize)
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data1)
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data2)
+	SHADER_PARAMETER_RDG_TEXTURE_UAV(RWTexture2D, RenderTarget) // RWTexture2D<float3>
+	
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<PowderMaterial>, Pxpalette)
+	
+	END_SHADER_PARAMETER_STRUCT()
 	SHADER_USE_PARAMETER_STRUCT(FKSwap, FGlobalShader);
 	
 	class FKSwap_Perm_TEST : SHADER_PERMUTATION_INT("TEST_Swap", 1);
@@ -89,7 +90,14 @@ class COMPUTESHADER_API FKSpawn: public FGlobalShader
 public:
 	// 
 	DECLARE_GLOBAL_SHADER(FKSpawn);
-	using FParameters = FMainParameters;
+	BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+
+	SHADER_PARAMETER(FUintVector2, RenderSize)
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data1)
+	SHADER_PARAMETER(FVector2f, spawnLoc)
+	SHADER_PARAMETER(uint, selectedMaterial)
+	
+	END_SHADER_PARAMETER_STRUCT()
 	SHADER_USE_PARAMETER_STRUCT(FKSpawn, FGlobalShader);
 	
 	class FKSpawn_Perm_TEST : SHADER_PERMUTATION_INT("TEST_Spawn", 1);
@@ -119,7 +127,15 @@ class COMPUTESHADER_API FKFalling: public FGlobalShader
 public:
 	// 
 	DECLARE_GLOBAL_SHADER(FKFalling);
-	using FParameters = FMainParameters;
+	BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
+
+	SHADER_PARAMETER(FUintVector2, RenderSize)
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data1)
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<int>, Data2)
+	
+	SHADER_PARAMETER_RDG_BUFFER_UAV(RWStructuredBuffer<PowderMaterial>, Pxpalette)
+	
+	END_SHADER_PARAMETER_STRUCT()
 	SHADER_USE_PARAMETER_STRUCT(FKFalling, FGlobalShader);
 	
 	class FKFalling_Perm_TEST : SHADER_PERMUTATION_INT("TEST_Falling", 1);

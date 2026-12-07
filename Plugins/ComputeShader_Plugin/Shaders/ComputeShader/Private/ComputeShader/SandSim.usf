@@ -17,7 +17,6 @@ RWStructuredBuffer<PowderMaterial> Pxpalette;   // shared across all threads
 RWStructuredBuffer<int> Data1; 
 RWStructuredBuffer<int> Data2;
 uint2 RenderSize;
-uint selectedMaterial; // 0: sand, 1: metal
 
 
 // resets the display to black
@@ -34,16 +33,10 @@ void K_Clear(
 	
 	// converts 2D to 1D                // distance through the row / col to capture the array's edges     // sets to 1 or 0
 	Data2[threadID.y * RenderSize.x + threadID.x] = (threadID.x % (RenderSize.x - 1) == 0 || threadID.y % (RenderSize.y - 1) == 0) ? 1 : 0;
-	RenderTarget[threadID.xy] = float3(Data2[threadID.y * RenderSize.x + threadID.x], Data2[threadID.y * RenderSize.x + threadID.x], Data2[threadID.y * RenderSize.x + threadID.x]);
-	
-	
-	/*if (threadID.x % 16 != 0)
-	{
-	//RenderTarget[threadID.y + threadID.x] = float3((threadID.x % 3) / 2, 0, (threadID.y % 5) / 4);
-		RenderTarget[threadID.xy] = float3((threadID.x % 3) / 2, 0, (threadID.y % 5) / 4);
-	} */
 	
 }
+
+uint selectedMaterial; 
 
 [numthreads(THREADS_X,THREADS_Y,THREADS_Z)]
 void K_Swap(
@@ -53,14 +46,15 @@ void K_Swap(
 	
 	if (threadID.x >= RenderSize.x || threadID.y >= RenderSize.y) { return; }
 
+	// sets a pixel to the "next" colour
 	RenderTarget[threadID.xy] = Pxpalette[Data2[threadID.y * RenderSize.x + threadID.x]].colour;
 
+	// sets the "current" set of colours as the "next", moving forward 
 	Data1[threadID.y * RenderSize.x + threadID.x] = Data2[threadID.y * RenderSize.x + threadID.x];
 	
 }
 
-
-
+float2 spawnLoc;
 
 // kernel to 'spawn' particles on event (dispatch in cpp)
 [numthreads(THREADS_X,THREADS_Y,THREADS_Z)]
@@ -68,8 +62,18 @@ void K_Spawn(
 	uint3 threadID : SV_DispatchThreadID,
 	uint GroupIndex : SV_GroupIndex)
 {
+	
+	if (threadID.x >= RenderSize.x - 1 || threadID.x < 1 || threadID.y >= RenderSize.y - 1 || threadID.y < 1) { return; }
+
+	//                            distance: between current thread and coord
+	//          (saturate: clamps a scalar between 0 & 1)         UV to pixel coord        radius around mouse
+	float mask = distance(threadID.xy, spawnLoc * float2(RenderSize.x, RenderSize.y)) / 5;
+	if (mask >= 1.0) { return; } // returns on pixels outside the radius 
+	// for spraypaint jitter, consider
+	//if (hash12(threadID.xy) >= mask) // as mask increases, the chance of passing decreases { return; }
+
 	// sets the current pixel to the currently active material (e.g. from empty to sand)
-	//Data1[threadID.y * RenderSize.x + threadID.x] = selectedMaterial;
+	Data1[threadID.y * RenderSize.x + threadID.x] = selectedMaterial;
 	
 }
 
