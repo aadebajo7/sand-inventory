@@ -143,6 +143,18 @@ UE_LOG(LogTemp, Warning, TEXT("[Dispatch thread] : running the compute shader!")
 				FallingParams->Data2 = PassParameters->Data2;
 				FallingParams->Pxpalette = PassParameters->Pxpalette;
 				FallingParams->RenderSize = PassParameters->RenderSize;
+			
+			
+			// Diagonal kernel
+				FKDiagonal::FParameters* DiagonalParams = GraphBuilder.AllocParameters<FKDiagonal::FParameters>();
+				FKDiagonal::FPermutationDomain DiagonalPermutationVector;
+				TShaderMapRef<FKDiagonal> DiagonalCS(GetGlobalShaderMap(GMaxRHIFeatureLevel), DiagonalPermutationVector);
+				
+				DiagonalParams->Data1 = PassParameters->Data1;
+				DiagonalParams->Data2 = PassParameters->Data2;
+				DiagonalParams->Pxpalette = PassParameters->Pxpalette;
+				DiagonalParams->RenderSize = PassParameters->RenderSize;
+				DiagonalParams->rand = 0.4f;
 				
 			
 			// Clear kernel
@@ -160,6 +172,8 @@ UE_LOG(LogTemp, Warning, TEXT("[Dispatch thread] : running the compute shader!")
 			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("SpawnCS"), SpawnCS, SpawnParams, GroupCount);
 			// Falling kernel dispatch
 			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("FallingCS"), FallingCS, FallingParams, GroupCount);
+			// Diagonal kernel dispatch
+			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("DiagonalCS"), DiagonalCS, DiagonalParams, GroupCount);
 			// Swap kernel dispatch
 			FComputeShaderUtils::AddPass(GraphBuilder, RDG_EVENT_NAME("SwapCS"), SwapCS, PassParameters, GroupCount);
 			

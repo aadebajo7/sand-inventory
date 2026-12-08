@@ -114,7 +114,7 @@ void K_Falling(
 	Data2[index] = Data1[index];
 }
 
-/*
+
 float rand; 
 
 // calculates diagonal movement of a pixel
@@ -152,4 +152,4 @@ void K_Diagonal(
 	{ Data2[index] = Data1[diag]; return; }
 	
 	
-}*/
+}

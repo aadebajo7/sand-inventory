@@ -88,7 +88,7 @@ void AVacuumPlayer::LookInput(const FInputActionValue& Value)
 
 	// pass the axis values to the aim input
 	//DoAim(LookAxisVector.X, LookAxisVector.Y);
-	DoAim(LookAxisVector.X, 0);
+	DoAim(LookAxisVector.X, LookAxisVector.Y);
 	
 }
 
