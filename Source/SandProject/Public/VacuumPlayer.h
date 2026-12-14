@@ -23,8 +23,10 @@ class AVacuumPlayer : public ACharacter
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	UCameraComponent* CameraComponent;
 	
+	/** Camera springarm */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
-	USpringArmComponent* SpringArm;
+	USpringArmComponent* SpringArmComponent;
+	
 	
 protected:
 
@@ -78,6 +80,14 @@ protected:
 	/** Set up input action bindings */
 	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
 	
+	UPROPERTY(BlueprintReadOnly)
+	bool is3DLocked;
+	
+	UPROPERTY(BlueprintReadOnly)
+	FVector TargetLocation;
+	
+	UFUNCTION(BlueprintCallable)
+	void Toggle3DLock();
 
 public:
 

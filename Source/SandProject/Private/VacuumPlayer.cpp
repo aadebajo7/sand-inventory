@@ -9,6 +9,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/KismetMathLibrary.h"
 //#include "SandProject.h"
 
 AVacuumPlayer::AVacuumPlayer()
@@ -18,24 +19,22 @@ AVacuumPlayer::AVacuumPlayer()
 	
 	// Create the first person mesh that will be viewed only by this character's owner
 	VacuumMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Vacuum Mesh"));
-
-	VacuumMesh->SetupAttachment(RootComponent);
+	VacuumMesh->SetupAttachment(GetMesh());
 //	VacuumMesh->SetOnlyOwnerSee(true);
 //	VacuumMesh->FirstPersonPrimitiveType = EFirstPersonPrimitiveType::FirstPerson;
 //	VacuumMesh->SetCollisionProfileName(FName("NoCollision"));
-
-	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
-	SpringArm->SetupAttachment(RootComponent);
 	
 	// Create the Camera Component	
 	CameraComponent = CreateDefaultSubobject<UCameraComponent>(TEXT("Third Person Camera"));
-	CameraComponent->SetupAttachment(SpringArm, FName("head"));
-	CameraComponent->SetRelativeLocationAndRotation(FVector(-2.8f, 5.89f, 0.0f), FRotator(0.0f, 0.0f, 0.0f));
-	CameraComponent->bUsePawnControlRotation = true;
-//	CameraComponent->bEnableFirstPersonFieldOfView = false;
+	CameraComponent->SetupAttachment(RootComponent);
+	CameraComponent->bUsePawnControlRotation = false;
+	CameraComponent->bEnableFirstPersonFieldOfView = false;
 //	CameraComponent->bEnableFirstPersonScale = false;
 	//CameraComponent->FirstPersonFieldOfView = 70.0f;
 	//CameraComponent->FirstPersonScale = 0.6f;
+	
+	SpringArmComponent = CreateDefaultSubobject<USpringArmComponent>(TEXT("Spring Arm Component"));
+	SpringArmComponent->SetupAttachment(RootComponent);
 
 	// configure the character comps
 //	GetMesh()->SetOwnerNoSee(true);
@@ -46,6 +45,9 @@ AVacuumPlayer::AVacuumPlayer()
 	// Configure character movement
 	GetCharacterMovement()->BrakingDecelerationFalling = 1500.0f;
 	GetCharacterMovement()->AirControl = 0.5f;
+	
+	is3DLocked = true;
+	TargetLocation = FVector(0.0f, 0.0f, 0.0f);
 }
 
 void AVacuumPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -66,7 +68,7 @@ void AVacuumPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	}
 	else
 	{
-		//UE_LOG(LogSandProject, Error, TEXT("'%s' Failed to find an Enhanced Input Component! This template is built to use the Enhanced Input system. If you intend to use the legacy system, then you will need to update this C++ file."), *GetNameSafe(this));
+		//UE_LOG(LogTemp, Error, TEXT("'%s' Failed to find an Enhanced Input Component! This template is built to use the Enhanced Input system. If you intend to use the legacy system, then you will need to update this C++ file."), *GetNameSafe(this));
 	}
 }
 
@@ -78,7 +80,7 @@ void AVacuumPlayer::MoveInput(const FInputActionValue& Value)
 
 	// pass the axis values to the move input
 	DoMove(MovementVector.X, MovementVector.Y);
-
+	
 }
 
 void AVacuumPlayer::LookInput(const FInputActionValue& Value)
@@ -87,9 +89,10 @@ void AVacuumPlayer::LookInput(const FInputActionValue& Value)
 	FVector2D LookAxisVector = Value.Get<FVector2D>();
 
 	// pass the axis values to the aim input
-	//DoAim(LookAxisVector.X, LookAxisVector.Y);
-	DoAim(LookAxisVector.X, LookAxisVector.Y);
-	
+	if (is3DLocked)
+	{
+		DoAim(LookAxisVector.X, LookAxisVector.Y);
+	}
 }
 
 void AVacuumPlayer::DoAim(float Yaw, float Pitch)
@@ -98,7 +101,7 @@ void AVacuumPlayer::DoAim(float Yaw, float Pitch)
 	{
 		// pass the rotation inputs
 		AddControllerYawInput(Yaw);
-		AddControllerPitchInput(Pitch);
+		SpringArmComponent->AddLocalRotation(FRotator(0.0f, Yaw, 0.0f));
 	}
 }
 
@@ -106,9 +109,23 @@ void AVacuumPlayer::DoMove(float Right, float Forward)
 {
 	if (GetController())
 	{
-		// pass the move inputs
-		AddMovementInput(GetActorRightVector(), Right);
-		AddMovementInput(GetActorForwardVector(), Forward);
+		if (is3DLocked)
+		{
+			FVector ForwardVector = GetMesh()->GetForwardVector();
+			FVector RightVector = GetMesh()->GetRightVector();
+		
+			ForwardVector = UKismetMathLibrary::RotateAngleAxis(ForwardVector, 90.0f, FVector(0.0f, 0.0f, 1.0f));
+			RightVector = UKismetMathLibrary::RotateAngleAxis(RightVector, 90.0f, FVector(0.0f, 0.0f, 1.0f));
+			
+			// pass the move inputs
+			AddMovementInput(RightVector, Right); // GetActorRightVector()
+			AddMovementInput(ForwardVector, Forward); // GetActorForwardVector()
+		} else
+		{
+			AddMovementInput(GetActorRightVector(), Right); 
+			AddMovementInput(GetActorForwardVector(), Forward); 
+			TargetLocation = (GetActorRightVector() * Right) + (GetActorForwardVector() * Forward);
+		}
 	}
 }
 
@@ -122,4 +139,13 @@ void AVacuumPlayer::DoJumpEnd()
 {
 	// pass StopJumping to the character
 	StopJumping();
+}
+
+void AVacuumPlayer::Toggle3DLock()
+{
+	is3DLocked = !is3DLocked;
+	if (!is3DLocked)
+	{
+		SpringArmComponent->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f));
+	}
 }
