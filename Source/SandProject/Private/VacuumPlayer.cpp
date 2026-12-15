@@ -111,15 +111,10 @@ void AVacuumPlayer::DoMove(float Right, float Forward)
 	{
 		if (is3DLocked)
 		{
-			FVector ForwardVector = GetMesh()->GetForwardVector();
-			FVector RightVector = GetMesh()->GetRightVector();
-		
-			ForwardVector = UKismetMathLibrary::RotateAngleAxis(ForwardVector, 90.0f, FVector(0.0f, 0.0f, 1.0f));
-			RightVector = UKismetMathLibrary::RotateAngleAxis(RightVector, 90.0f, FVector(0.0f, 0.0f, 1.0f));
-			
 			// pass the move inputs
-			AddMovementInput(RightVector, Right); // GetActorRightVector()
-			AddMovementInput(ForwardVector, Forward); // GetActorForwardVector()
+			AddMovementInput(SpringArmComponent->GetRightVector(), Right); // GetActorRightVector()
+			AddMovementInput(SpringArmComponent->GetForwardVector(), Forward); // GetActorForwardVector()
+			TargetLocation = (SpringArmComponent->GetRightVector() * Right) + (SpringArmComponent->GetForwardVector() * Forward);
 		} else
 		{
 			AddMovementInput(GetActorRightVector(), Right); 
