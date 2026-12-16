@@ -56,9 +56,9 @@ void AVacuumPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputCompon
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
 		// Jumping
-		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &AVacuumPlayer::DoJumpStart);
-		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &AVacuumPlayer::DoJumpEnd);
-
+		//EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &AVacuumPlayer::DoJumpStart);
+		//EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &AVacuumPlayer::DoJumpEnd);
+		
 		// Moving
 		EnhancedInputComponent->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AVacuumPlayer::MoveInput);
 
@@ -124,6 +124,7 @@ void AVacuumPlayer::DoMove(float Right, float Forward)
 	}
 }
 
+/*
 void AVacuumPlayer::DoJumpStart()
 {
 	// pass Jump to the character
@@ -134,7 +135,7 @@ void AVacuumPlayer::DoJumpEnd()
 {
 	// pass StopJumping to the character
 	StopJumping();
-}
+}*/
 
 void AVacuumPlayer::Toggle3DLock()
 {

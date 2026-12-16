@@ -20,7 +20,7 @@ DECLARE_STATS_GROUP(TEXT("SandSim"), STATGROUP_SandSim, STATCAT_Advanced);
 DECLARE_CYCLE_STAT(TEXT("SandSim Execute"), STAT_SandSim_Execute, STATGROUP_SandSim);
 
 	
-void USComputeShaderLibrary::SetPixel(UTextureRenderTarget2D* RT, FIntPoint PxCoord, FVector PxColour)
+void USComputeShaderLibrary::SetPixel(UTextureRenderTarget2D* RT, FVector2f PxCoord, int MaterialIndex)
 {
 	if (!RT || RT->SizeX < 1 || RT->SizeY < 1)
 	{
@@ -34,6 +34,8 @@ void USComputeShaderLibrary::SetPixel(UTextureRenderTarget2D* RT, FIntPoint PxCo
 	}
 	
 	Params.RenderTarget = Res;
+	Params.curMaterialIndex = MaterialIndex;
+	Params.curLocation = PxCoord;
 	FSComputeShaderInterface::Dispatch(Params);
 }
 
@@ -129,9 +131,9 @@ UE_LOG(LogTemp, Warning, TEXT("[Dispatch thread] : running the compute shader!")
 				TShaderMapRef<FKSpawn> SpawnCS(GetGlobalShaderMap(GMaxRHIFeatureLevel), SpawnPermutationVector);
 				
 				SpawnParams->Data1 = PassParameters->Data1;
-				SpawnParams->selectedMaterial = 2;
+				SpawnParams->selectedMaterial = Params.curMaterialIndex;
 				SpawnParams->RenderSize = PassParameters->RenderSize;
-				SpawnParams->spawnLoc = FVector2f(0.5f,0.5f);
+				SpawnParams->spawnLoc = Params.curLocation;
 				
 			
 			// Falling kernel

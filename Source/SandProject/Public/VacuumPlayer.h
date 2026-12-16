@@ -30,10 +30,11 @@ class AVacuumPlayer : public ACharacter
 	
 protected:
 
-	/** Jump Input Action */
+	/*
+	// Jump Input Action 
 	UPROPERTY(EditAnywhere, Category ="Input")
 	UInputAction* JumpAction;
-
+	*/
 	/** Move Input Action */
 	UPROPERTY(EditAnywhere, Category ="Input")
 	UInputAction* MoveAction;
@@ -65,15 +66,16 @@ protected:
 	/** Handles move inputs from either controls or UI interfaces */
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoMove(float Right, float Forward);
-
-	/** Handles jump start inputs from either controls or UI interfaces */
+	
+/*
+	// Handles jump start inputs from either controls or UI interfaces
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoJumpStart();
 
-	/** Handles jump end inputs from either controls or UI interfaces */
+	// Handles jump end inputs from either controls or UI interfaces 
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoJumpEnd();
-
+*/
 
 protected:
 

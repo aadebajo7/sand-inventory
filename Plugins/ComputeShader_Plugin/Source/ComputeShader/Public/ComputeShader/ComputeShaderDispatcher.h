@@ -48,6 +48,8 @@ struct COMPUTESHADER_API FComputeShaderDispatchParams
 		int Density;
 		int GravityType; 
 	} TempPalette;
+	int curMaterialIndex = 2;
+	FVector2f curLocation = FVector2f(0.5f,0.5f);;
 	
 
 	FComputeShaderDispatchParams(int x, int y, int z)
@@ -117,5 +119,5 @@ public:
 	
 	// On function call, spawns a / set of pixels of XYZ colour; todo: update cpp 
 	UFUNCTION(BlueprintCallable)
-	static void SetPixel(UTextureRenderTarget2D* RT, FIntPoint PxCoord, FVector PxColour);
+	static void SetPixel(UTextureRenderTarget2D* RT, FVector2f PxCoord, int MaterialIndex);
 };
