@@ -4,22 +4,41 @@
 // Particle specific 
 struct PowderMaterial
 {
-	float3 colour; //= float4(0,0,0,1);
-	uint density; //= 1; // 
-	uint gravityType; //= 0; // 0: Idle, 1: Falling / diagonal movement
+	float4 colour; //= float4(0,0,0,1);
+	uint density; //= 1; // materials should be >1
+	uint gravityType; //= 0; // 0: Fixed, 1: Falling / diagonal movement
+	uint angleOfRepose; // steepest angle that grains can be piled before slumping / collapsing
+	uint padding;
 };
 
+// murmur: general purpose hashing functions, fast, good performance (comparing quality and PU use) & useful in low-security-required apps
+uint murmurHash12(uint2 src) {
+	const uint M = 0x5bd1e995u;
+	uint h = 1190494759u;
+	src *= M; src ^= src >> 24u; src *= M;
+	h *= M; h ^= src.x; h *= M; h ^= src.y;
+	h ^= h >> 13u; h *= M; h ^= h >> 15u;
+	return h;
+}
+// gets a random number from position
+float hash12(int2 src) {
+	uint h = murmurHash12(asuint(src));
+	return asfloat(h & 0x007fffffu | 0x3f800000u) - 1.0;
+}
+
 // Read / Write texture
-RWTexture2D<float3> RenderTarget;
-RWStructuredBuffer<PowderMaterial> Pxpalette;   // shared across all threads
+RWTexture2D<float4> RenderTarget;
+uint2 RenderSize;
+
+// holds the different material types
+RWStructuredBuffer<PowderMaterial> Pxpalette;
 
 // represents a 2D array the same size as the render target 
 RWStructuredBuffer<int> Data1; 
 RWStructuredBuffer<int> Data2;
-uint2 RenderSize;
 
 
-// resets the display to black
+// creates a black display with white border
 [numthreads(THREADS_X,THREADS_Y,THREADS_Z)]
 void K_Clear(
 	uint3 threadID : SV_DispatchThreadID,
@@ -36,33 +55,50 @@ void K_Clear(
 	
 }
 
+// resets the data buffers
+[numthreads(THREADS_X,THREADS_Y,THREADS_Z)]
+void K_Reset(
+	uint3 threadID : SV_DispatchThreadID,
+	uint GroupIndex : SV_GroupIndex)
+{
+	if (threadID.x >= RenderSize.x - 1 || threadID.x < 1 || threadID.y >= RenderSize.y - 1 || threadID.y < 1) { return; }
+	
+	// todo: if pixel is at the bottom (row) limit, delete (replace with 0 / empty material)
+	if (threadID.y == RenderSize.y - 2)
+	{
+		Data1[threadID.y * RenderSize.x + threadID.x] = 0;
+	}
+}
+
+// the material index (used with pxpalette)
 uint selectedMaterial; 
 
+// swaps the data buffers, and 'prints' the result on the render target
 [numthreads(THREADS_X,THREADS_Y,THREADS_Z)]
 void K_Swap(
 	uint3 threadID : SV_DispatchThreadID,
 	uint GroupIndex : SV_GroupIndex)
 {
-	
 	if (threadID.x >= RenderSize.x || threadID.y >= RenderSize.y) { return; }
 
 	// sets a pixel to the "next" colour
 	RenderTarget[threadID.xy] = Pxpalette[Data2[threadID.y * RenderSize.x + threadID.x]].colour;
-
+	
 	// sets the "current" set of colours as the "next", moving forward 
 	Data1[threadID.y * RenderSize.x + threadID.x] = Data2[threadID.y * RenderSize.x + threadID.x];
 	
 }
 
+// the 2D coordinate for the center of the pixel clump
 float2 spawnLoc;
 
-// kernel to 'spawn' particles on event (dispatch in cpp)
+// spawns particles on event (dispatched in cpp)
 [numthreads(THREADS_X,THREADS_Y,THREADS_Z)]
 void K_Spawn(
 	uint3 threadID : SV_DispatchThreadID,
 	uint GroupIndex : SV_GroupIndex)
 {
-	
+	// prevents threads from operating outside (horizontally, vertically) the edges (determined in K_Clear) 
 	if (threadID.x >= RenderSize.x - 1 || threadID.x < 1 || threadID.y >= RenderSize.y - 1 || threadID.y < 1) { return; }
 
 	//                            distance: between current thread and coord
@@ -83,12 +119,7 @@ void K_Falling(
 	uint3 threadID : SV_DispatchThreadID,
 	uint GroupIndex : SV_GroupIndex)
 {
-	
-	// prevents threads from operating outside (horizontally, vertically) the edges (determined in K_Clear) 
-	if (threadID.x >= RenderSize.x - 1 || threadID.x < 1 || threadID.y >= RenderSize.y - 1 || threadID.y < 1)
-	{
-		return;
-	}
+	if (threadID.x >= RenderSize.x - 1 || threadID.x < 1 || threadID.y >= RenderSize.y - 1 || threadID.y < 1) { return; }
 	
 	// gets the location of the current pixel
 	int index = threadID.y * RenderSize.x + threadID.x;
@@ -114,7 +145,7 @@ void K_Falling(
 	Data2[index] = Data1[index];
 }
 
-
+// random value (todo: randomize)
 float rand; 
 
 // calculates diagonal movement of a pixel
@@ -123,33 +154,34 @@ void K_Diagonal(
 	uint3 threadID : SV_DispatchThreadID,
 	uint GroupIndex : SV_GroupIndex)
 {
-	// prevents threads from operating outside (horizontally, vertically) the edges (determined in K_Clear) 
-	if (threadID.x >= RenderSize.x - 1 || threadID.x < 1 || threadID.y >= RenderSize.y - 1 || threadID.y < 1)
-	{
-		return;
-	}
-	
+	if (threadID.x >= RenderSize.x - 1 || threadID.x < 1 || threadID.y >= RenderSize.y - 1 || threadID.y < 1) { return; }
 	
 	int index = threadID.y * RenderSize.x + threadID.x;
+	
 	int next = index + (rand > 0.5f ? -1 : 1);
+	
 	int diag = next - RenderSize.x;
 
-	if (Pxpalette[Data1[diag]].gravityType != 0 && //updiag can move
-		Pxpalette[Data1[index - RenderSize.x]].density <= Pxpalette[Data1[index]].density && //up is not coming down
-		Pxpalette[Data1[diag]].density <= Pxpalette[Data1[next]].density && //updiag is not moving down
-		Pxpalette[Data1[diag]].density > Pxpalette[Data1[index]].density) //updiag could move here
-		//Pxpalette[Data1[diag]].angleOfRepose > hash12(uint2(id.x + (rand > 0.5f ? -1 : 1), id.y - 1)) * 90)
-	{ Data2[index] = Data1[diag]; return; }
+	if (Pxpalette[Data1[diag]].gravityType != 0 && // updiag can move
+		Pxpalette[Data1[index - RenderSize.x]].density <= Pxpalette[Data1[index]].density && // up is not coming down
+		Pxpalette[Data1[diag]].density <= Pxpalette[Data1[next]].density && // updiag is not moving down
+		Pxpalette[Data1[diag]].density > Pxpalette[Data1[index]].density && // updiag could move here
+		Pxpalette[Data1[diag]].angleOfRepose > hash12(uint2(threadID.x + (rand > 0.5f ? -1 : 1), threadID.y - 1)) * 90) // randomizes steepness of pile (?)
+	{
+		Data2[index] = Data1[diag]; return;
+	}
 
 	next = index + RenderSize.x;
+	
 	diag = next + (rand > 0.5f ? 1 : -1);
 
 	if (Pxpalette[Data1[index]].gravityType != 0 &&
 		Pxpalette[Data1[diag - RenderSize.x]].density <= Pxpalette[Data1[diag]].density &&
 		Pxpalette[Data1[index]].density <= Pxpalette[Data1[next]].density &&
-		Pxpalette[Data1[index]].density > Pxpalette[Data1[diag]].density)
-		//Pxpalette[Data1[index]].angleOfRepose > hash12(id.xy) * 90)
-	{ Data2[index] = Data1[diag]; return; }
-	
+		Pxpalette[Data1[index]].density > Pxpalette[Data1[diag]].density &&
+		Pxpalette[Data1[index]].angleOfRepose > hash12(threadID.xy) * 90)
+	{
+		Data2[index] = Data1[diag]; return;
+	}
 	
 }

@@ -33,6 +33,7 @@
 
 #include "ComputeShaderDispatcher.generated.h"
 
+// todo: make variable and function names clearer
 
 struct COMPUTESHADER_API FComputeShaderDispatchParams
 {
@@ -44,10 +45,13 @@ struct COMPUTESHADER_API FComputeShaderDispatchParams
 	FRenderTarget* RenderTarget;
 	struct FPowderMaterial
 	{
-		FVector3f Colour;
-		int Density;
-		int GravityType; 
-	} TempPalette;
+		FVector4f Colour;
+		int32 Density;	// padding (int32 instead of int) IMPORTANT
+		int32 GravityType;
+		int32 AngleOfRepose;
+		int32 padding = 0;
+	};
+	static_assert(sizeof(FPowderMaterial) == 32, "FPowderMaterial should match HLSL");
 	int curMaterialIndex = 2;
 	FVector2f curLocation = FVector2f(0.5f,0.5f);;
 	
@@ -68,7 +72,18 @@ public:
 		FRHICommandListImmediate& RHICmdList,
 		FComputeShaderDispatchParams Params
 	);
-
+	
+	static void DispatchSpawnThread(
+		FRHICommandListImmediate& RHICmdList,
+		FComputeShaderDispatchParams Params
+	);
+	
+	static void DispatchResetThread(
+		FRHICommandListImmediate& RHICmdList,
+		FComputeShaderDispatchParams Params
+	);
+	
+	
 	// Executes this shader on the render thread from the game thread via EnqueueRenderThreadCommand
 	static void DispatchGameThread(
 		FComputeShaderDispatchParams Params
@@ -80,6 +95,29 @@ public:
 			DispatchRenderThread(RHICmdList, Params);
 		});
 	}
+	
+	static void DispatchSpawnerGameThread(
+		FComputeShaderDispatchParams Params
+	)
+	{
+		ENQUEUE_RENDER_COMMAND(SceneDrawCompletion)(
+		[Params](FRHICommandListImmediate& RHICmdList)
+		{
+			DispatchSpawnThread(RHICmdList, Params);
+		});
+	}
+	
+	static void DispatchResetGameThread(
+		FComputeShaderDispatchParams Params
+	)
+	{
+		ENQUEUE_RENDER_COMMAND(SceneDrawCompletion)(
+		[Params](FRHICommandListImmediate& RHICmdList)
+		{
+			DispatchResetThread(RHICmdList, Params);
+		});
+	}
+	
 
 	// Dispatches this shader. Can be called from any thread
 	static void Dispatch(
@@ -92,6 +130,30 @@ public:
 			DispatchGameThread(Params);
 		}
 	}
+	
+	static void DispatchSpawner(
+		FComputeShaderDispatchParams Params
+	)
+	{
+		if (IsInRenderingThread()) {
+			DispatchSpawnThread(GetImmediateCommandList_ForRenderCommand(), Params);
+		}else{
+			DispatchSpawnerGameThread(Params);
+		}
+	}
+	
+	static void DispatchResetter(
+		FComputeShaderDispatchParams Params
+	)
+	{
+		if (IsInRenderingThread()) {
+			DispatchResetThread(GetImmediateCommandList_ForRenderCommand(), Params);
+		}else{
+			DispatchResetGameThread(Params);
+		}
+	}
+	
+	static void ReleasePersistentBuffers();
 };
 
 
@@ -119,5 +181,11 @@ public:
 	
 	// On function call, spawns a / set of pixels of XYZ colour; todo: update cpp 
 	UFUNCTION(BlueprintCallable)
-	static void SetPixel(UTextureRenderTarget2D* RT, FVector2f PxCoord, int MaterialIndex);
+	static void CallSpawn(UTextureRenderTarget2D* RT, FVector2f PxCoord, int MaterialIndex);
+	
+	UFUNCTION(BlueprintCallable)
+	static void CallReset(UTextureRenderTarget2D* RT);
+	
+	UFUNCTION(BlueprintCallable)
+	static void VoidData(UTextureRenderTarget2D* RT);
 };
