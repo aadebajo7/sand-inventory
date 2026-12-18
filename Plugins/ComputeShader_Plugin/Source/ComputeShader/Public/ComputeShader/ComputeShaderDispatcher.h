@@ -4,6 +4,7 @@
 #include "GenericPlatform/GenericPlatformMisc.h"
 #include "Kismet/BlueprintAsyncActionBase.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Engine/TextureDefines.h"
 #include "Materials/MaterialRenderProxy.h"
 
 #include "ComputeShader/Public/ComputeShader.h"
@@ -171,6 +172,8 @@ public:
 		{
 			return;
 		}
+		RT->Filter = TF_Nearest;
+		
 		UE_LOG(LogTemp, Warning, TEXT("[Dispatch thread] : executing from the top"));
 		// Create a dispatch parameters struct and fill it the input array with our args
 		FComputeShaderDispatchParams Params(RT->SizeX, RT->SizeY, 1);

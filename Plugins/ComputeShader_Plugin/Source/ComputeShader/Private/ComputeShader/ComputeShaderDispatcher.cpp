@@ -104,12 +104,13 @@ void FSComputeShaderInterface::DispatchResetThread(FRHICommandListImmediate& RHI
 		if (bIsShaderValid)
 		{
 			FKReset::FParameters* PassParameters = GraphBuilder.AllocParameters<FKReset::FParameters>();
+			FIntPoint RTSize = Params.RenderTarget->GetSizeXY();
 			
 			FRDGTextureDesc Desc(FRDGTextureDesc::Create2D(Params.RenderTarget->GetSizeXY(), PF_B8G8R8A8, FClearValueBinding::White, TexCreate_RenderTargetable | TexCreate_ShaderResource | TexCreate_UAV));
 			FRDGTextureRef TmpTexture = GraphBuilder.CreateTexture(Desc, TEXT("ComputeShader_TempTexture"));
 			FRDGTextureRef TargetTexture = RegisterExternalTexture(GraphBuilder, Params.RenderTarget->GetRenderTargetTexture(), TEXT("ComputeShader_RT"));
 			
-			PassParameters->RenderSize = FUintVector2(256, 256);
+			PassParameters->RenderSize = FUintVector2(RTSize.X, RTSize.Y);
 		
 			int renderElements = PassParameters->RenderSize.X * PassParameters->RenderSize.Y;
 			TArray<int> renderData;
@@ -185,12 +186,13 @@ void FSComputeShaderInterface::DispatchSpawnThread(FRHICommandListImmediate& RHI
 		if (bIsShaderValid)
 		{
 			FKSpawn::FParameters* PassParameters = GraphBuilder.AllocParameters<FKSpawn::FParameters>();
+			FIntPoint RTSize = Params.RenderTarget->GetSizeXY();
 			
 			FRDGTextureDesc Desc(FRDGTextureDesc::Create2D(Params.RenderTarget->GetSizeXY(), PF_B8G8R8A8, FClearValueBinding::White, TexCreate_RenderTargetable | TexCreate_ShaderResource | TexCreate_UAV));
 			FRDGTextureRef TmpTexture = GraphBuilder.CreateTexture(Desc, TEXT("ComputeShader_TempTexture"));
 			FRDGTextureRef TargetTexture = RegisterExternalTexture(GraphBuilder, Params.RenderTarget->GetRenderTargetTexture(), TEXT("ComputeShader_RT"));
 			
-			PassParameters->RenderSize = FUintVector2(256, 256);
+			PassParameters->RenderSize = FUintVector2(RTSize.X, RTSize.Y);
 		
 			int renderElements = PassParameters->RenderSize.X * PassParameters->RenderSize.Y;
 			TArray<int> renderData;
@@ -274,12 +276,13 @@ void FSComputeShaderInterface::DispatchRenderThread(FRHICommandListImmediate& RH
 		if (bIsShaderValid) {
 			FKSwap::FParameters* PassParameters = GraphBuilder.AllocParameters<FKSwap::FParameters>();
 			
+			FIntPoint RTSize = Params.RenderTarget->GetSizeXY();
 			FRDGTextureDesc Desc(FRDGTextureDesc::Create2D(Params.RenderTarget->GetSizeXY(), PF_B8G8R8A8, FClearValueBinding::White, TexCreate_RenderTargetable | TexCreate_ShaderResource | TexCreate_UAV));
 			FRDGTextureRef TmpTexture = GraphBuilder.CreateTexture(Desc, TEXT("ComputeShader_TempTexture"));
 			FRDGTextureRef TargetTexture = RegisterExternalTexture(GraphBuilder, Params.RenderTarget->GetRenderTargetTexture(), TEXT("ComputeShader_RT"));
 			
 			PassParameters->RenderTarget = GraphBuilder.CreateUAV(TmpTexture);
-			PassParameters->RenderSize = FUintVector2(256, 256);
+			PassParameters->RenderSize = FUintVector2(RTSize.X, RTSize.Y);
 			
 			TArray<FComputeShaderDispatchParams::FPowderMaterial> PaletteData;
 			FComputeShaderDispatchParams::FPowderMaterial Empty;
