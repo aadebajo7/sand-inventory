@@ -53,7 +53,7 @@ struct COMPUTESHADER_API FComputeShaderDispatchParams
 		int32 padding = 0;
 	};
 	static_assert(sizeof(FPowderMaterial) == 32, "FPowderMaterial should match HLSL");
-	int curMaterialIndex = 2;
+	int curMaterialIndex = 3; // starting material is sand
 	FVector2f curLocation = FVector2f(0.5f,0.5f);;
 	
 

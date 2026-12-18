@@ -284,6 +284,7 @@ void FSComputeShaderInterface::DispatchRenderThread(FRHICommandListImmediate& RH
 			PassParameters->RenderTarget = GraphBuilder.CreateUAV(TmpTexture);
 			PassParameters->RenderSize = FUintVector2(RTSize.X, RTSize.Y);
 			
+			// Palette info and material list
 			TArray<FComputeShaderDispatchParams::FPowderMaterial> PaletteData;
 			FComputeShaderDispatchParams::FPowderMaterial Empty;
 			Empty.Colour = FVector4f(0.0f, 0.0f, 0.0f, 1.0f);
@@ -299,12 +300,27 @@ void FSComputeShaderInterface::DispatchRenderThread(FRHICommandListImmediate& RH
 			Wall.AngleOfRepose = 1;
 			PaletteData.Add(Wall);
 			
+			FComputeShaderDispatchParams::FPowderMaterial Glass;
+			Glass.Colour = FVector4f(0.68f, 0.91f, 1.0f, 0.5f);
+			Glass.Density = 2;
+			Glass.GravityType = 1;
+			Glass.AngleOfRepose = 20;
+			PaletteData.Add(Glass);
+			
 			FComputeShaderDispatchParams::FPowderMaterial Sand;
 			Sand.Colour = FVector4f(0.9f, 0.8f, 0.4f, 1.0f);
 			Sand.Density = 3;
 			Sand.GravityType = 1;
-			Sand.AngleOfRepose = 10;
+			Sand.AngleOfRepose = 34;
 			PaletteData.Add(Sand);
+			
+			FComputeShaderDispatchParams::FPowderMaterial Gravel;
+			Gravel.Colour = FVector4f(0.33f, 0.33f, 0.33f, 1.0f);
+			Gravel.Density = 4;
+			Gravel.GravityType = 1;
+			Gravel.AngleOfRepose = 45;
+			PaletteData.Add(Gravel);
+			
 			
 			int paletteElements = PaletteData.Num();
 			FRDGBufferRef PaletteBuffer = CreateStructuredBuffer(
