@@ -32,9 +32,16 @@
 			"Enabled": true
 		},
 		{
-			"Name": "ComputeShaderPlugin", 
+			"Name": "ComputeShaderPlugin",
 			"Enabled": true
+		},
+		{
+			"Name": "Fab",
+			"Enabled": false
 		}
-		
+	],
+	"TargetPlatforms": [
+		"Mac",
+		"Windows"
 	]
 }

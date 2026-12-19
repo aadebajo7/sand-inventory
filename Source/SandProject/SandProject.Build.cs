@@ -25,12 +25,6 @@ public class SandProject : ModuleRules
 
 		PublicIncludePaths.AddRange(new string[] {
 			"SandProject",
-			"SandProject/Variant_Horror",
-			"SandProject/Variant_Horror/UI",
-			"SandProject/Variant_Shooter",
-			"SandProject/Variant_Shooter/AI",
-			"SandProject/Variant_Shooter/UI",
-			"SandProject/Variant_Shooter/Weapons"
 		});
 
 		// Uncomment if you are using Slate UI

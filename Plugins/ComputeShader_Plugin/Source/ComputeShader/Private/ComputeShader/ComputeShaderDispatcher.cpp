@@ -2,17 +2,8 @@
 #include "PixelShaderUtils.h"
 #include "MeshPassProcessor.inl"
 #include "StaticMeshResources.h"
-#include "DynamicMeshBuilder.h"
 #include "RenderGraphResources.h"
 #include "GlobalShader.h"
-#include "UnifiedBuffer.h"
-#include "CanvasTypes.h"
-#include "ConstraintsEvaluationGraph.h"
-#include "HLSLTypeAliases.h"
-#include "MeshDrawShaderBindings.h"
-#include "RHIGPUReadback.h"
-#include "MeshPassUtils.h"
-#include "MaterialShader.h"
 
 #include "ShaderPasses/ColourPlacePass.h"
 
@@ -255,7 +246,7 @@ void FSComputeShaderInterface::DispatchSpawnThread(FRHICommandListImmediate& RHI
 void FSComputeShaderInterface::DispatchRenderThread(FRHICommandListImmediate& RHICmdList, FComputeShaderDispatchParams Params) 
 {
 	FRDGBuilder GraphBuilder(RHICmdList);
-	UE_LOG(LogTemp, Warning, TEXT("[Dispatch thread] : running the TICK compute shader!"));
+	//UE_LOG(LogTemp, Warning, TEXT("[Dispatch thread] : running the TICK compute shader!"));
 	{
 		SCOPE_CYCLE_COUNTER(STAT_SandSim_Execute);
 		DECLARE_GPU_STAT(SMainShader);

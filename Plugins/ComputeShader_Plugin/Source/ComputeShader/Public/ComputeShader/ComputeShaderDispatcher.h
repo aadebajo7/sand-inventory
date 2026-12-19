@@ -2,34 +2,21 @@
 
 #include "CoreMinimal.h"
 #include "GenericPlatform/GenericPlatformMisc.h"
-#include "Kismet/BlueprintAsyncActionBase.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/TextureDefines.h"
-#include "Materials/MaterialRenderProxy.h"
 
-#include "ComputeShader/Public/ComputeShader.h"
-#include "MeshPassProcessor.h"
 #include "RHICommandList.h"
-#include "RenderGraphBuilder.h"
-#include "RenderTargetPool.h"
-#include "MeshMaterialShader.h"
 #include "ShaderParameterUtils.h"
 #include "RHIStaticStates.h"
 #include "Shader.h"
 #include "RHI.h"
 #include "GlobalShader.h"
-#include "RenderGraphUtils.h"
-#include "ShaderParameterStruct.h"
 #include "UniformBuffer.h"
 #include "RHICommandList.h"
 #include "ShaderCompilerCore.h"
 #include "EngineDefines.h"
 #include "RendererInterface.h"
 #include "RenderResource.h"
-#include "RenderGraphResources.h"
-
-#include "RenderGraphResources.h"
-#include "Runtime/Engine/Classes/Engine/TextureRenderTarget2D.h"
 
 
 #include "ComputeShaderDispatcher.generated.h"
@@ -174,7 +161,7 @@ public:
 		}
 		RT->Filter = TF_Nearest;
 		
-		UE_LOG(LogTemp, Warning, TEXT("[Dispatch thread] : executing from the top"));
+		//UE_LOG(LogTemp, Warning, TEXT("[Dispatch thread] : executing from the top"));
 		// Create a dispatch parameters struct and fill it the input array with our args
 		FComputeShaderDispatchParams Params(RT->SizeX, RT->SizeY, 1);
 		Params.RenderTarget = RT->GameThread_GetRenderTargetResource();
